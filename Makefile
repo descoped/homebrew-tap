@@ -1,11 +1,12 @@
-# Makefile for managing Homebrew formulas
+# Makefile for managing Homebrew formulas and casks
 
-.PHONY: help update-dddns test-formula
+.PHONY: help update-dddns update-dkcp test-formula
 
 # Default target
 help:
 	@echo "Available targets:"
 	@echo "  make update-dddns VERSION=vX.Y.Z  - Update dddns formula to specified version"
+	@echo "  make update-dkcp VERSION=vX.Y.Z   - Update dkcp cask to specified version"
 	@echo "  make test-formula FORMULA=name    - Test a formula locally"
 	@echo ""
 	@echo "Example:"
@@ -86,6 +87,13 @@ endif
 	@echo "1. Test locally: brew install --build-from-source Formula/dddns.rb"
 	@echo "2. Commit changes: git add Formula/dddns.rb && git commit -m 'Update dddns to ${VERSION}'"
 	@echo "3. Push to repository: git push origin main"
+
+# Update dkcp cask
+update-dkcp:
+ifndef VERSION
+	$(error VERSION is required, e.g., make update-dkcp VERSION=v0.1.0)
+endif
+	@./scripts/update-dkcp.sh "$(VERSION)"
 
 # Test a formula locally
 test-formula:

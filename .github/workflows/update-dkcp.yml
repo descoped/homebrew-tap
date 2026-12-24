@@ -1,0 +1,68 @@
+name: update-dkcp
+
+# Updates Casks/dkcp.rb when descoped/dkcp publishes a release. The release workflow of dkcp waits for this update,
+# tests the installation, and refuses the next release while the cask is behind.
+#
+# It polls, because no credential is shared between the two repositories: it writes with the token of this run only.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-dkcp
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      # To keep the schedule enabled, see the last step.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Compare the cask with the latest release
+        id: release
+        run: |
+          # The latest release is never a draft or a prerelease.
+          tag=$(gh api repos/descoped/dkcp/releases/latest --jq .tag_name)
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::unexpected tag $tag"; exit 1; }
+          current=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/dkcp.rb)
+          echo "release $tag, cask $current"
+          if [ "$current" != "${tag#v}" ]; then
+            newest=$(printf '%s\n' "$current" "${tag#v}" | sort -V | tail -n 1)
+            [ "$newest" = "${tag#v}" ] || { echo "::error::$tag is older than the cask"; exit 1; }
+            echo "tag=$tag" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Update the cask
+        if: steps.release.outputs.tag
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          make update-dkcp VERSION="$TAG"
+          # The cask has the checksums of these files, and the release workflow of dkcp built them from the tag.
+          gh release download "$TAG" --repo descoped/dkcp --pattern '*.tar.gz' --dir "$RUNNER_TEMP/files"
+          for file in "$RUNNER_TEMP"/files/*.tar.gz; do
+            gh attestation verify "$file" --repo descoped/dkcp \
+              --signer-workflow descoped/dkcp/.github/workflows/release.yml --source-ref "refs/tags/$TAG"
+            sum=$(sha256sum "$file" | cut -d ' ' -f 1)
+            grep -q "sha256 \"$sum\"" Casks/dkcp.rb || { echo "::error::the cask has no checksum of $file"; exit 1; }
+          done
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "feat: update dkcp cask to $TAG" -- Casks/dkcp.rb
+          git push
+      # GitHub disables a schedule after 60 days without activity in the repository. Enabling it again resets that.
+      - name: Keep the schedule enabled
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update-dkcp.yml/enable"
