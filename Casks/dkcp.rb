@@ -1,9 +1,9 @@
 # To update: make update-dkcp VERSION=vX.Y.Z
 cask "dkcp" do
-  version "0.1.1"
+  version "0.2.0"
 
   on_macos do
-    sha256 "e8a305a7a9d7d4db1739be77eed0b8afa92cea0d55779905dd1a0c5458373c05"
+    sha256 "7367acd7d2bdd82ddc9c66e567d599a66e67ab0711d55057b153913c633bd587"
 
     url "https://github.com/descoped/dkcp/releases/download/v#{version}/dkcp_#{version}_darwin_arm64.tar.gz"
 
@@ -11,11 +11,11 @@ cask "dkcp" do
   end
   on_linux do
     on_arm do
-      sha256 "c6f25d9810ad9ff2b09da53dd3ab6e23862772f0445a5e225bcedbad372d386b"
+      sha256 "a1a7dad9d0807995c5b293f3539e081205eb5dd4ea4b7a3df2762d45171ef55b"
       url "https://github.com/descoped/dkcp/releases/download/v#{version}/dkcp_#{version}_linux_arm64.tar.gz"
     end
     on_intel do
-      sha256 "ae486280a6b2615b783df06607d491def9a329babdd33136b6ee4fd6576cf4e0"
+      sha256 "1fa9792a8100e679c1c4fad4404f878c3e67126e018c9a6a17d2887387de01e3"
       url "https://github.com/descoped/dkcp/releases/download/v#{version}/dkcp_#{version}_linux_amd64.tar.gz"
     end
   end
